@@ -1,0 +1,108 @@
+// Les 5 créneaux de mesure de la journée (ordre d'affichage).
+export const SLOTS = ['jeun', 'dej', 'ecole', 'din', 'coucher'];
+
+export const T = {
+  fr: {
+    appTitle: 'Carnet de glycémie',
+    nav_entry: 'Saisie', nav_history: 'Historique', nav_hba: 'HbA1c', nav_pdf: 'PDF', nav_settings: 'Réglages',
+
+    slot_jeun: 'À jeun', slot_dej: 'Avant déjeuner', slot_ecole: "Retour de l'école (16h)",
+    slot_din: 'Avant dîner', slot_coucher: 'Avant de dormir',
+    short_jeun: 'À jeun', short_dej: 'Av. déjeuner', short_ecole: '16h', short_din: 'Av. dîner', short_coucher: 'Coucher',
+
+    today: "Aujourd'hui", goToday: "Revenir à aujourd'hui",
+    addCorr: '+ Correction / cause', hideCorr: '− Masquer',
+    afterCorr: 'Mesure après correction', cause: 'Cause du déséquilibre', causePh: 'Facultatif',
+    hypo: 'Bas', hyper: 'Haut',
+    saving: 'Enregistrement…', saved: 'Enregistré ✓',
+    savedOffline: 'Enregistré sur l’appareil — synchronisé dès le retour du réseau',
+    offline: 'Hors ligne',
+
+    from: 'Du', to: 'Au', date: 'Date', loading: 'Chargement…',
+    noData: 'Aucune mesure sur cette période.', tapToEdit: 'Touchez une ligne pour la modifier.',
+    st_n: 'Mesures', st_mean: 'Moyenne', st_ok: 'Dans la cible', st_low: 'Hypos (< {low})', st_high: 'Hypers (> {high})',
+
+    hbaTitle: 'Hémoglobine glyquée (HbA1c)', hbaAdd: 'Ajouter un résultat', hbaValue: 'Valeur (%)',
+    hbaLast: 'Dernière', hbaPrev: 'Précédente', hbaDiff: 'Évolution', hbaNone: 'Aucun résultat enregistré.',
+    add: 'Ajouter', del: 'Supprimer', confirmDel: 'Supprimer ce résultat ?', badHba: 'Valeur invalide (ex. 7.2).',
+
+    pdfTitle: 'Relevé de glycémie', period: 'Période', patient: 'Enfant', targets: 'Cible',
+    pdfHelp: 'Choisissez la période puis « Générer ». Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF ».',
+    generate: 'Générer le PDF', last3m: '3 derniers mois', last1m: 'Dernier mois',
+    includeHba: 'Inclure l’HbA1c', includeEmpty: 'Inclure les jours sans mesure',
+    legend: 'En rouge : hors cible. « 250 → 140 » : mesure, puis valeur après correction.',
+    generatedOn: 'Généré le', avgRow: 'Moyenne',
+
+    childName: "Prénom de l'enfant", lowT: 'Seuil bas (mg/dL)', highT: 'Seuil haut (mg/dL)',
+    thresholdsHelp: 'Les mesures en dessous du seuil bas ou au-dessus du seuil haut s’affichent en rouge.',
+    save: 'Enregistrer', settingsSaved: 'Réglages enregistrés', badThresholds: 'Le seuil bas doit être inférieur au seuil haut.',
+    language: 'Langue', account: 'Compte', logout: 'Se déconnecter',
+    localMode: 'Mode local : les données restent sur cet appareil (Firebase n’est pas configuré).',
+    backup: 'Sauvegarde', exportJson: 'Télécharger une sauvegarde', importJson: 'Restaurer une sauvegarde',
+    confirmImport: 'Importer cette sauvegarde ? Les jours déjà présents seront remplacés.',
+    imported: 'Sauvegarde importée', badFile: 'Fichier invalide',
+
+    loginTitle: 'Connexion', loginHelp: 'Utilisez le même compte sur le téléphone et sur l’ordinateur.',
+    email: 'E-mail', password: 'Mot de passe', signIn: 'Se connecter', signUp: 'Créer le compte',
+    errLogin: 'E-mail ou mot de passe incorrect.', errWeak: 'Mot de passe trop court (6 caractères minimum).',
+    errExists: 'Ce compte existe déjà : connectez-vous.', errNetwork: 'Pas de connexion internet.',
+    errGeneric: 'Erreur : ',
+    loadErr: 'Impossible de charger Firebase. La première ouverture nécessite une connexion internet.',
+    causes: [
+      'Repas ou goûter trop sucré', 'Activité physique / sport', 'Maladie / fièvre',
+      'Dose d’insuline oubliée ou inadaptée', 'Stress / émotion', 'Repas sauté ou insuffisant'
+    ]
+  },
+
+  ar: {
+    appTitle: 'دفتر قياس السكر',
+    nav_entry: 'التسجيل', nav_history: 'السجل', nav_hba: 'خزان السكر', nav_pdf: 'PDF', nav_settings: 'الإعدادات',
+
+    slot_jeun: 'قبل الإفطار', slot_dej: 'قبل الغداء', slot_ecole: 'بعد العودة من المدرسة (16:00)',
+    slot_din: 'قبل العشاء', slot_coucher: 'قبل النوم',
+    short_jeun: 'قبل الإفطار', short_dej: 'قبل الغداء', short_ecole: '16:00', short_din: 'قبل العشاء', short_coucher: 'قبل النوم',
+
+    today: 'اليوم', goToday: 'العودة إلى اليوم',
+    addCorr: '+ تصحيح / سبب', hideCorr: '− إخفاء',
+    afterCorr: 'القياس بعد التصحيح', cause: 'سبب الاختلال', causePh: 'اختياري',
+    hypo: 'منخفض', hyper: 'مرتفع',
+    saving: 'جارٍ الحفظ…', saved: 'تم الحفظ ✓',
+    savedOffline: 'تم الحفظ على الجهاز — ستتم المزامنة عند عودة الاتصال',
+    offline: 'غير متصل',
+
+    from: 'من', to: 'إلى', date: 'التاريخ', loading: 'جارٍ التحميل…',
+    noData: 'لا توجد قياسات في هذه الفترة.', tapToEdit: 'اضغط على سطر لتعديله.',
+    st_n: 'عدد القياسات', st_mean: 'المعدل', st_ok: 'ضمن الهدف', st_low: 'انخفاض (< {low})', st_high: 'ارتفاع (> {high})',
+
+    hbaTitle: 'خزان السكر (HbA1c)', hbaAdd: 'إضافة نتيجة', hbaValue: 'القيمة (%)',
+    hbaLast: 'الأخيرة', hbaPrev: 'السابقة', hbaDiff: 'التطور', hbaNone: 'لا توجد نتائج مسجلة.',
+    add: 'إضافة', del: 'حذف', confirmDel: 'حذف هذه النتيجة؟', badHba: 'قيمة غير صالحة (مثال: 7.2).',
+
+    pdfTitle: 'سجل قياسات السكر في الدم', period: 'الفترة', patient: 'الطفل', targets: 'المجال المستهدف',
+    pdfHelp: 'اختر الفترة ثم اضغط «إنشاء». في نافذة الطباعة اختر «حفظ بصيغة PDF».',
+    generate: 'إنشاء ملف PDF', last3m: 'آخر 3 أشهر', last1m: 'آخر شهر',
+    includeHba: 'تضمين خزان السكر', includeEmpty: 'تضمين الأيام بدون قياس',
+    legend: 'باللون الأحمر: خارج المجال المستهدف. «250 ← 140»: القياس ثم القيمة بعد التصحيح.',
+    generatedOn: 'أُنشئ بتاريخ', avgRow: 'المعدل',
+
+    childName: 'اسم الطفل', lowT: 'الحد الأدنى (mg/dL)', highT: 'الحد الأعلى (mg/dL)',
+    thresholdsHelp: 'القياسات الأقل من الحد الأدنى أو الأعلى من الحد الأعلى تظهر باللون الأحمر.',
+    save: 'حفظ', settingsSaved: 'تم حفظ الإعدادات', badThresholds: 'يجب أن يكون الحد الأدنى أقل من الحد الأعلى.',
+    language: 'اللغة', account: 'الحساب', logout: 'تسجيل الخروج',
+    localMode: 'الوضع المحلي: البيانات تبقى على هذا الجهاز (Firebase غير مُعد).',
+    backup: 'نسخة احتياطية', exportJson: 'تنزيل نسخة احتياطية', importJson: 'استرجاع نسخة احتياطية',
+    confirmImport: 'استيراد هذه النسخة؟ سيتم استبدال الأيام الموجودة.',
+    imported: 'تم استيراد النسخة', badFile: 'ملف غير صالح',
+
+    loginTitle: 'تسجيل الدخول', loginHelp: 'استعمل نفس الحساب على الهاتف وعلى الحاسوب.',
+    email: 'البريد الإلكتروني', password: 'كلمة المرور', signIn: 'تسجيل الدخول', signUp: 'إنشاء حساب',
+    errLogin: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', errWeak: 'كلمة المرور قصيرة جدًا (6 أحرف على الأقل).',
+    errExists: 'هذا الحساب موجود: سجّل الدخول.', errNetwork: 'لا يوجد اتصال بالإنترنت.',
+    errGeneric: 'خطأ: ',
+    loadErr: 'تعذر تحميل Firebase. الفتح الأول يتطلب اتصالًا بالإنترنت.',
+    causes: [
+      'وجبة أو لمجة غنية بالسكر', 'نشاط بدني / رياضة', 'مرض / حمى',
+      'نسيان جرعة الأنسولين أو جرعة غير مناسبة', 'توتر / انفعال', 'وجبة متروكة أو غير كافية'
+    ]
+  }
+};
