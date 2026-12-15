@@ -1,6 +1,6 @@
 // Service worker : fonctionnement hors ligne + mises à jour.
 // ⚠ À CHAQUE MODIFICATION DE L'APP : augmentez VERSION (ex. '2.0.1'), puis poussez sur Git.
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 const CACHE = 'glycemie-' + VERSION;
 
 const SHELL = [
