@@ -1,9 +1,25 @@
 // Les 5 créneaux de mesure de la journée (ordre d'affichage).
 export const SLOTS = ['jeun', 'dej', 'ecole', 'din', 'coucher'];
 
+// Causes de déséquilibre (clés stockées). Les causes « repas » demandent le plat.
+export const CAUSES = ['meal', 'skipped', 'sport', 'sick', 'insulin', 'stress', 'other'];
+export const FOOD_CAUSES = ['meal', 'skipped'];
+
 export const T = {
   fr: {
     appTitle: 'Carnet de glycémie',
+    cause_meal: 'Repas ou goûter trop sucré', cause_skipped: 'Repas sauté ou insuffisant',
+    cause_sport: 'Activité physique / sport', cause_sick: 'Maladie / fièvre',
+    cause_insulin: 'Dose d’insuline oubliée ou inadaptée', cause_stress: 'Stress / émotion', cause_other: 'Autre…',
+    causeNone: '— Choisir —', otherPh: 'Précisez la cause',
+    food: 'Plat / aliment', foodPh: 'ex. msemen, jus, gâteau…',
+    units: 'Unités de correction (insuline)', unitsShort: 'U',
+    addFix: '+ Saisir la correction', edit: 'Modifier', done: 'OK',
+    updateAvail: 'Nouvelle version disponible', updateNow: 'Mettre à jour',
+    seeAll: 'Voir tout ({n})', seeLess: 'Réduire', hbaChart: 'Évolution de l’HbA1c', hbaHistory: 'Historique des résultats',
+    pdfMaking: 'Création du PDF…', pdfDone: 'PDF téléchargé', pdfErr: 'Erreur lors de la création du PDF : ',
+    version: 'Version', page: 'Page',
+
     nav_entry: 'Saisie', nav_history: 'Historique', nav_hba: 'HbA1c', nav_pdf: 'PDF', nav_settings: 'Réglages',
 
     slot_jeun: 'À jeun', slot_dej: 'Avant déjeuner', slot_ecole: "Retour de l'école (16h)",
@@ -27,10 +43,10 @@ export const T = {
     add: 'Ajouter', del: 'Supprimer', confirmDel: 'Supprimer ce résultat ?', badHba: 'Valeur invalide (ex. 7.2).',
 
     pdfTitle: 'Relevé de glycémie', period: 'Période', patient: 'Enfant', targets: 'Cible',
-    pdfHelp: 'Choisissez la période puis « Générer ». Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF ».',
-    generate: 'Générer le PDF', last3m: '3 derniers mois', last1m: 'Dernier mois',
+    pdfHelp: 'Choisissez la période puis touchez « Télécharger le PDF ». Le fichier est enregistré dans vos téléchargements.',
+    generate: 'Télécharger le PDF', last3m: '3 derniers mois', last1m: 'Dernier mois',
     includeHba: 'Inclure l’HbA1c', includeEmpty: 'Inclure les jours sans mesure',
-    legend: 'En rouge : hors cible. « 250 → 140 » : mesure, puis valeur après correction.',
+    legend: 'En rouge : hors cible. « 250 → 140 · 2 U » : mesure, valeur après correction et unités d’insuline de correction.',
     generatedOn: 'Généré le', avgRow: 'Moyenne',
 
     childName: "Prénom de l'enfant", lowT: 'Seuil bas (mg/dL)', highT: 'Seuil haut (mg/dL)',
@@ -56,11 +72,23 @@ export const T = {
 
   ar: {
     appTitle: 'دفتر قياس السكر',
+    cause_meal: 'وجبة أو لمجة غنية بالسكر', cause_skipped: 'وجبة متروكة أو غير كافية',
+    cause_sport: 'نشاط بدني / رياضة', cause_sick: 'مرض / حمى',
+    cause_insulin: 'نسيان جرعة الأنسولين أو جرعة غير مناسبة', cause_stress: 'توتر / انفعال', cause_other: 'سبب آخر…',
+    causeNone: '— اختر —', otherPh: 'حدد السبب',
+    food: 'الطبق / الأكل', foodPh: 'مثال: مسمن، عصير، حلوى…',
+    units: 'وحدات التصحيح (الأنسولين)', unitsShort: 'وحدة',
+    addFix: '+ تسجيل التصحيح', edit: 'تعديل', done: 'تم',
+    updateAvail: 'يتوفر إصدار جديد', updateNow: 'تحديث',
+    seeAll: 'عرض الكل ({n})', seeLess: 'تصغير', hbaChart: 'تطور خزان السكر', hbaHistory: 'سجل النتائج',
+    pdfMaking: 'جارٍ إنشاء ملف PDF…', pdfDone: 'تم تنزيل ملف PDF', pdfErr: 'خطأ أثناء إنشاء ملف PDF: ',
+    version: 'الإصدار', page: 'صفحة',
+
     nav_entry: 'التسجيل', nav_history: 'السجل', nav_hba: 'خزان السكر', nav_pdf: 'PDF', nav_settings: 'الإعدادات',
 
-    slot_jeun: 'قبل الإفطار', slot_dej: 'قبل الغداء', slot_ecole: 'بعد العودة من المدرسة (16:00)',
+    slot_jeun: 'على الريق', slot_dej: 'قبل الغداء', slot_ecole: 'بعد العودة من المدرسة (16:00)',
     slot_din: 'قبل العشاء', slot_coucher: 'قبل النوم',
-    short_jeun: 'قبل الإفطار', short_dej: 'قبل الغداء', short_ecole: '16:00', short_din: 'قبل العشاء', short_coucher: 'قبل النوم',
+    short_jeun: 'على الريق', short_dej: 'قبل الغداء', short_ecole: '16:00', short_din: 'قبل العشاء', short_coucher: 'قبل النوم',
 
     today: 'اليوم', goToday: 'العودة إلى اليوم',
     addCorr: '+ تصحيح / سبب', hideCorr: '− إخفاء',
@@ -79,10 +107,10 @@ export const T = {
     add: 'إضافة', del: 'حذف', confirmDel: 'حذف هذه النتيجة؟', badHba: 'قيمة غير صالحة (مثال: 7.2).',
 
     pdfTitle: 'سجل قياسات السكر في الدم', period: 'الفترة', patient: 'الطفل', targets: 'المجال المستهدف',
-    pdfHelp: 'اختر الفترة ثم اضغط «إنشاء». في نافذة الطباعة اختر «حفظ بصيغة PDF».',
-    generate: 'إنشاء ملف PDF', last3m: 'آخر 3 أشهر', last1m: 'آخر شهر',
+    pdfHelp: 'اختر الفترة ثم اضغط «تنزيل ملف PDF». يتم حفظ الملف في التنزيلات.',
+    generate: 'تنزيل ملف PDF', last3m: 'آخر 3 أشهر', last1m: 'آخر شهر',
     includeHba: 'تضمين خزان السكر', includeEmpty: 'تضمين الأيام بدون قياس',
-    legend: 'باللون الأحمر: خارج المجال المستهدف. «250 ← 140»: القياس ثم القيمة بعد التصحيح.',
+    legend: 'باللون الأحمر: خارج المجال المستهدف. «250 ← 140 · 2 وحدة»: القياس، القيمة بعد التصحيح ووحدات الأنسولين.',
     generatedOn: 'أُنشئ بتاريخ', avgRow: 'المعدل',
 
     childName: 'اسم الطفل', lowT: 'الحد الأدنى (mg/dL)', highT: 'الحد الأعلى (mg/dL)',

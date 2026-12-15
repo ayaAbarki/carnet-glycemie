@@ -5,6 +5,7 @@
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { font-size: 16px; -webkit-tap-highlight-color: transparent; }
 [dir=rtl] body { font-size: 17px; }
@@ -141,31 +142,77 @@ table.hist { border-collapse: collapse; width: 100%; font-size: .92rem; }
   .more { font-size: .8rem; }
 }
 
-/* ----- Impression / PDF ----- */
-#print-area { display: none; }
-@media print {
-  @page { size: A4 landscape; margin: 9mm; }
-  body { background: #fff; font-size: 10.5pt; }
-  #app, #toast { display: none !important; }
-  #print-area { display: block; color: #000; }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .p-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--brand); padding-bottom: 4mm; margin-bottom: 4mm; }
-  .p-head h1 { font-size: 16pt; color: var(--brand); margin-bottom: 2mm; }
-  .p-gen { color: #555; font-size: 9pt; }
-  .p-boxes { display: flex; gap: 6mm; margin-bottom: 4mm; }
-  .p-box { border: 1px solid #ccc; border-radius: 3mm; padding: 2.5mm 4mm; }
-  .p-box h3 { font-size: 10.5pt; margin: 0 0 1.5mm; color: var(--brand); }
-  .p-box table td { padding: .4mm 3mm .4mm 0; } [dir=rtl] .p-box table td { padding: .4mm 0 .4mm 3mm; }
-  .p-box .high { color: var(--red); }
-  .p-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
-  .p-table thead { display: table-header-group; }
-  .p-table tr { page-break-inside: avoid; break-inside: avoid; }
-  .p-table th { background: var(--brand-soft); color: var(--brand); border: 1px solid #bbb; padding: 1.5mm; }
-  .p-table td { border: 1px solid #ccc; padding: 1mm 1.5mm; text-align: center; vertical-align: top; }
-  .p-table td.d { white-space: nowrap; text-align: start; } .p-table td.d small { color: #666; }
-  .p-table tfoot td { font-weight: 700; background: #f3f3f3; }
-  .p-table .v.low, .p-table .v.high { color: var(--red); font-weight: 700; }
-  .p-table .cause { font-size: 7.5pt; color: #444; }
-  .p-table .empty { color: #bbb; }
-  .p-legend { font-size: 8.5pt; color: #444; margin-top: 3mm; }
+/* ----- Correction : résumé compact ----- */
+.more.alert { color: var(--red); font-weight: 700; }
+.summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; width: 100%; margin-top: .55rem;
+  background: var(--bg); border: 0; border-radius: 10px; padding: .5rem .7rem; font-size: .88rem; color: var(--ink);
+  text-align: start; cursor: pointer;
 }
+.summary i { color: var(--muted); font-style: normal; }
+.summary em { margin-inline-start: auto; color: var(--brand); font-style: normal; font-size: .82rem; }
+.summary .low, .summary .high { color: var(--red); } .summary .ok { color: var(--ok); }
+select {
+  display: block; width: 100%; margin-top: .3rem; padding: .65rem .75rem; border: 1px solid var(--line);
+  border-radius: 10px; background: #fff; font-size: 1rem;
+}
+input.units { text-align: center; font-weight: 700; font-size: 1.15rem; }
+.ok-btn { margin-top: .2rem; padding: .55rem; }
+.utag { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.cause .food { color: var(--ink); }
+
+/* ----- Courbe HbA1c ----- */
+.chart-wrap { position: relative; width: 100%; }
+.chart-wrap canvas { display: block; touch-action: manipulation; }
+.chart-tip {
+  position: absolute; transform: translate(-50%, calc(-100% - 14px)); background: var(--ink); color: #fff;
+  font-size: .8rem; padding: .3rem .55rem; border-radius: 8px; white-space: nowrap; pointer-events: none;
+}
+
+/* ----- Bandeau de mise à jour ----- */
+#update-banner {
+  position: fixed; left: .75rem; right: .75rem; bottom: 4.6rem; z-index: 30; display: flex; align-items: center; gap: .8rem;
+  background: var(--ink); color: #fff; border-radius: 12px; padding: .7rem .9rem; box-shadow: 0 6px 20px #0003;
+}
+#update-banner[hidden] { display: none; }
+#update-banner span { flex: 1; }
+#update-banner button { background: #fff; color: var(--brand); border: 0; border-radius: 8px; padding: .45rem .9rem; font-weight: 700; cursor: pointer; }
+
+/* ----- Génération du PDF ----- */
+#busy {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+  background: #f4f7f7ee; font-weight: 700; color: var(--brand); font-size: 1.1rem;
+}
+#busy[hidden] { display: none; }
+#pdf-stage { position: fixed; top: 0; left: 0; z-index: -1; pointer-events: none; }
+#pdf-stage[hidden] { display: none; }
+.pdf-page {
+  width: 1123px; height: 794px; padding: 34px 38px 26px; background: #fff; color: #111;
+  display: flex; flex-direction: column; font-size: 13px; line-height: 1.35; overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", Tahoma, sans-serif;
+}
+.pp-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--brand); padding-bottom: 10px; margin-bottom: 12px; flex: none; }
+.pp-head h1 { font-size: 22px; color: var(--brand); margin: 0 0 6px; }
+.pp-head.small { display: block; font-size: 12px; color: #444; padding-bottom: 6px; }
+.pp-head.small b { color: var(--brand); }
+.pp-gen { color: #555; font-size: 12px; }
+.pp-body { flex: 1; min-height: 0; overflow: hidden; }
+.pp-foot { flex: none; text-align: center; font-size: 11px; color: #777; padding-top: 6px; }
+.pp-boxes { display: flex; gap: 14px; margin-bottom: 12px; align-items: stretch; }
+.pp-box { border: 1px solid #d5dddd; border-radius: 10px; padding: 9px 13px; }
+.pp-box h3 { font-size: 13.5px; color: var(--brand); margin: 0 0 6px; }
+.pp-box table td { padding: 2px 12px 2px 0; } [dir=rtl] .pp-box table td { padding: 2px 0 2px 12px; }
+.pp-box .red { color: var(--red); }
+.pp-chart { flex: 1; } .pp-chart img { display: block; }
+.pp-table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+.pp-table th { background: var(--brand-soft); color: var(--brand); border: 1px solid #bbb; padding: 5px; font-size: 12px; }
+.pp-table th:first-child, .pp-table td:first-child { width: 96px; }
+.pp-table td { border: 1px solid #ccc; padding: 3px 5px; text-align: center; vertical-align: top; }
+.pp-table td.d { white-space: nowrap; text-align: start; } .pp-table td.d small { color: #666; }
+.pp-table tfoot td { font-weight: 700; background: #f1f4f4; }
+.pp-table .v.low, .pp-table .v.high { color: var(--red); font-weight: 700; }
+.pp-table .cause { font-size: 10.5px; color: #444; }
+.pp-table .utag { font-size: 10.5px; color: #333; }
+.pp-table .empty { color: #bbb; }
+.pp-tail .pp-table { margin-top: -1px; }
+.pp-legend { font-size: 11px; color: #444; margin: 8px 0 0; }
