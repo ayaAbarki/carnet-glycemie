@@ -8,7 +8,7 @@ function label(s) { const [y, m, d] = s.split('-'); return `${d}/${m}/${y.slice(
  * Dessine la courbe dans `canvas`. `entries` : [{date:'AAAA-MM-JJ', value: 7.2}, ...]
  * Retourne la position de chaque point (pour l'info-bulle au toucher).
  */
-export function drawHbaChart(canvas, entries, { width, height, dpr = window.devicePixelRatio || 1, fontScale = 1 } = {}) {
+export function drawHbaChart(canvas, entries, { width, height, dpr = window.devicePixelRatio || 1, fontScale = 1, labels = true } = {}) {
   const pts = [...entries].sort((a, b) => a.date.localeCompare(b.date));
   canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
   canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
@@ -55,7 +55,9 @@ export function drawHbaChart(canvas, entries, { width, height, dpr = window.devi
   }
 
   // Valeurs : toutes si peu de points, sinon première, dernière, min et max
+  // Valeurs : toutes si peu de points, sinon première, dernière, min et max
   const show = new Set();
+  if (labels) {
   if (P.length <= 6) P.forEach((_, i) => show.add(i));
   else {
     show.add(0); show.add(P.length - 1);
@@ -63,6 +65,7 @@ export function drawHbaChart(canvas, entries, { width, height, dpr = window.devi
   }
   ctx.font = `600 ${fs(12)}`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
   show.forEach(i => ctx.fillText(P[i].p.value + '%', P[i].x, P[i].y - 9));
+  }
 
   // Dates sous l'axe, sans chevauchement
   ctx.font = fs(10.5); ctx.fillStyle = MUTED; ctx.textBaseline = 'top';

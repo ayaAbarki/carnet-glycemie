@@ -104,7 +104,7 @@ function render() {
     </header>
     <main id="view"></main>
     <nav class="tabs">${TABS.map(([k, label, ic]) =>
-      `<button data-tab="${k}" class="${state.view === k ? 'active' : ''}"><span class="ic">${ic}</span>${esc(t(label))}</button>`).join('')}
+    `<button data-tab="${k}" class="${state.view === k ? 'active' : ''}"><span class="ic">${ic}</span>${esc(t(label))}</button>`).join('')}
     </nav>`;
   updateNet();
   ({ entry: renderEntry, history: renderHistory, hba: renderHba, pdf: renderPdf, settings: renderSettings })[state.view]();
@@ -137,9 +137,9 @@ function renderLogin() {
       const c = e.code || '';
       err.textContent = c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') ? t('errLogin')
         : c.includes('weak-password') ? t('errWeak')
-        : c.includes('email-already-in-use') ? t('errExists')
-        : c.includes('network') ? t('errNetwork')
-        : t('errGeneric') + (e.message || c);
+          : c.includes('email-already-in-use') ? t('errExists')
+            : c.includes('network') ? t('errNetwork')
+              : t('errGeneric') + (e.message || c);
     }
   };
   form.addEventListener('submit', e => { e.preventDefault(); go(store.login); });
@@ -402,31 +402,39 @@ async function renderHba() {
     <div class="card">
       <h3>${esc(t('hbaHistory'))}</h3>
       ${list.length ? `<ul class="hba-list">${shown.map((h, i) => {
-        const d = hbaDelta(h, list[i + 1]);
-        return `<li><span class="d">${ddmmyyyy(h.date)}</span><b>${h.value}%</b>
+    const d = hbaDelta(h, list[i + 1]);
+    return `<li><span class="d">${ddmmyyyy(h.date)}</span><b>${h.value}%</b>
           <span class="delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" dir="ltr">${d == null ? '' : (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= ') + d}</span>
           <button class="link danger" data-del="${esc(h.id)}">${esc(t('del'))}</button></li>`;
-      }).join('')}</ul>
+  }).join('')}</ul>
       ${list.length > 3 ? `<button class="link" data-act="hbaToggle">${esc(state.hbaAll ? t('seeLess') : t('seeAll', { n: list.length }))}</button>` : ''}`
       : `<p class="muted center">${esc(t('hbaNone'))}</p>`}
     </div>`;
 
-  // Courbe + info-bulle au toucher
+  // Courbe + info-bulle (clic / toucher / survol souris)
   const cv = $('#hbaCanvas');
   if (cv) {
     const wrap = cv.parentElement;
-    const pts = drawHbaChart(cv, list, { width: wrap.clientWidth, height: 210 });
+    const pts = drawHbaChart(cv, list, { width: wrap.clientWidth, height: 210, labels: false });
     const tip = $('.chart-tip', wrap);
-    cv.addEventListener('click', e => {
+    const nearest = e => {
       const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      let best = null, bd = 30;
+      let best = null, bd = 24;
       for (const q of pts) { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = q; } }
-      if (!best) { tip.hidden = true; return; }
-      tip.innerHTML = `<b>${best.p.value}%</b> · ${ddmmyyyy(best.p.date)}`;
+      return best;
+    };
+    const showTip = e => {
+      const q = nearest(e);
+      cv.style.cursor = q ? 'pointer' : 'default';
+      if (!q) { tip.hidden = true; return; }
+      tip.innerHTML = `<b>${q.p.value}%</b> · ${ddmmyyyy(q.p.date)}`;
       tip.hidden = false;
-      tip.style.left = Math.min(Math.max(best.x, 60), r.width - 60) + 'px';
-      tip.style.top = best.y + 'px';
-    });
+      tip.style.left = Math.min(Math.max(q.x, 60), wrap.clientWidth - 60) + 'px';
+      tip.style.top = q.y + 'px';
+    };
+    cv.addEventListener('click', showTip);                 // toucher (téléphone) / clic
+    cv.addEventListener('mousemove', showTip);             // survol (ordinateur)
+    cv.addEventListener('mouseleave', () => { tip.hidden = true; cv.style.cursor = 'default'; });
   }
 
   $('#hbaForm').addEventListener('submit', async e => {
@@ -458,7 +466,7 @@ function renderPdf() {
       <p class="muted small">${esc(t('pdfHelp'))}</p>
       <button class="btn primary" data-act="pdf">${esc(t('generate'))}</button>
     </div>`;
-  ensureLibs().catch(() => {});        // précharge les bibliothèques PDF
+  ensureLibs().catch(() => { });        // précharge les bibliothèques PDF
 }
 
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
@@ -496,7 +504,7 @@ async function buildPdf() {
             </div>
             <div class="pp-gen">${esc(t('generatedOn'))} ${ddmmyyyy(todayISO())}</div>
           </div>`
-        : `<div class="pp-head small"><b>${esc(t('pdfTitle'))}</b>${child ? ` · ${esc(child)}` : ''} · <span dir="ltr">${ddmmyyyy(from)} – ${ddmmyyyy(to)}</span></div>`}
+          : `<div class="pp-head small"><b>${esc(t('pdfTitle'))}</b>${child ? ` · ${esc(child)}` : ''} · <span dir="ltr">${ddmmyyyy(from)} – ${ddmmyyyy(to)}</span></div>`}
         <div class="pp-body"></div>
         <div class="pp-foot"></div>
       </div>`);
@@ -595,7 +603,7 @@ function renderSettings() {
       <h3>${esc(t('account'))}</h3>
       ${store.isCloud ? `<p dir="ltr" class="muted">${esc(state.user.email)}</p>
         <button class="btn danger" data-act="logout">${esc(t('logout'))}</button>`
-        : `<p class="muted">${esc(t('localMode'))}</p>`}
+      : `<p class="muted">${esc(t('localMode'))}</p>`}
     </div>
     <p class="muted small center" id="appVersion"></p>`;
 
@@ -664,7 +672,7 @@ async function setupSW() {
     if (reloading) return; reloading = true; location.reload();
   });
   // Vérifie s'il existe une nouvelle version à chaque retour sur l'app
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) swReg.update().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) swReg.update().catch(() => { }); });
 }
 $('#update-banner').addEventListener('click', e => {
   if (e.target.closest('[data-act=doUpdate]') && swReg?.waiting) { flushSave(); swReg.waiting.postMessage('skipWaiting'); }
@@ -729,7 +737,7 @@ store.init(async u => {
   state.user = u;
   if (u) {
     const cached = localStorage.getItem('glycemie_settings');
-    if (cached) try { state.settings = { ...state.settings, ...JSON.parse(cached) }; } catch {}
+    if (cached) try { state.settings = { ...state.settings, ...JSON.parse(cached) }; } catch { }
     render();
     const s = await store.getSettings();
     if (s && (navigator.onLine || !store.isCloud)) {
