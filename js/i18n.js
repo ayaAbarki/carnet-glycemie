@@ -86,9 +86,9 @@ export const T = {
 
     nav_entry: 'التسجيل', nav_history: 'السجل', nav_hba: 'خزان السكر', nav_pdf: 'PDF', nav_settings: 'الإعدادات',
 
-    slot_jeun: 'على الريق', slot_dej: 'قبل الغداء', slot_ecole: 'بعد العودة من المدرسة (16:00)',
+    slot_jeun: 'قبل الإفطار', slot_dej: 'قبل الغداء', slot_ecole: 'بعد العودة من المدرسة (16:00)',
     slot_din: 'قبل العشاء', slot_coucher: 'قبل النوم',
-    short_jeun: 'على الريق', short_dej: 'قبل الغداء', short_ecole: '16:00', short_din: 'قبل العشاء', short_coucher: 'قبل النوم',
+    short_jeun: 'قبل الإفطار', short_dej: 'قبل الغداء', short_ecole: '16:00', short_din: 'قبل العشاء', short_coucher: 'قبل النوم',
 
     today: 'اليوم', goToday: 'العودة إلى اليوم',
     addCorr: '+ تصحيح / سبب', hideCorr: '− إخفاء',
