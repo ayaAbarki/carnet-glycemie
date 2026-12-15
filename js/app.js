@@ -511,7 +511,14 @@ async function buildPdf() {
       stage.appendChild(p); pages.push(p);
       return p.querySelector('.pp-body');
     };
-    const overflows = body => body.scrollHeight > body.clientHeight + 1;
+    // Marge de sécurité de 30 px : le rendu du PDF peut être un peu plus haut que la mesure
+    // (polices, zoom de l'écran…) ; sans elle, la dernière ligne risque d'être coupée.
+    const SAFE = 30;
+    const overflows = body => {
+      const last = body.lastElementChild; if (!last) return false;
+      const bottom = last.getBoundingClientRect().bottom - body.getBoundingClientRect().top;
+      return bottom > body.clientHeight - SAFE;
+    };
 
     // Page 1 : résumé (HbA1c, statistiques, courbe)
     let body = newPage(true);

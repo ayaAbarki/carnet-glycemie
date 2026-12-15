@@ -196,7 +196,7 @@ input.units { text-align: center; font-weight: 700; font-size: 1.15rem; }
 .pp-head.small { display: block; font-size: 12px; color: #444; padding-bottom: 6px; }
 .pp-head.small b { color: var(--brand); }
 .pp-gen { color: #555; font-size: 12px; }
-.pp-body { flex: 1; min-height: 0; overflow: hidden; }
+.pp-body { flex: 1; min-height: 0; overflow: visible; }
 .pp-foot { flex: none; text-align: center; font-size: 11px; color: #777; padding-top: 6px; }
 .pp-boxes { display: flex; gap: 14px; margin-bottom: 12px; align-items: stretch; }
 .pp-box { border: 1px solid #d5dddd; border-radius: 10px; padding: 9px 13px; }
