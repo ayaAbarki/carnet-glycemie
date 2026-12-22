@@ -8,6 +8,16 @@ export const FOOD_CAUSES = ['meal', 'skipped'];
 export const T = {
   fr: {
     appTitle: 'Carnet de glycémie',
+    dose: 'Dose (U)', doseLbl: 'Dose', corrShort: 'Corr.', basal: 'Insuline lente du jour (U)', basalShort: 'lente',
+    dayTotal: 'Total insuline du jour', insulinCol: 'Insuline (U)',
+    growthTitle: 'Poids et taille', weight: 'Poids (kg)', height: 'Taille (cm)', addGrowth: 'Ajouter une mesure',
+    growthNone: 'Aucune mesure enregistrée.', badGrowth: 'Valeurs invalides (ex. 27.5 kg, 128 cm).',
+    birthDate: 'Date de naissance', age: 'Âge', ageFmt: '{y} ans {m} mois', ageShort: '{y} a {m} m', bmi: 'IMC',
+    visitsTitle: 'Croissance et insuline par visite', perDay: 'U/jour', perKg: 'U/kg/jour',
+    insulinBox: 'Croissance et insuline', avgDaily: 'Dose totale moyenne', rapidAvg: 'rapide', corrAvg: 'correction', basalAvg: 'lente',
+    insulinNote: 'Doses : moyenne des jours renseignés sur les 30 jours précédant chaque visite.',
+    swipeHint: 'Glissez pour changer de jour',
+
     cause_meal: 'Repas ou goûter trop sucré', cause_skipped: 'Repas sauté ou insuffisant',
     cause_sport: 'Activité physique / sport', cause_sick: 'Maladie / fièvre',
     cause_insulin: 'Dose d’insuline oubliée ou inadaptée', cause_stress: 'Stress / émotion', cause_other: 'Autre…',
@@ -20,7 +30,7 @@ export const T = {
     pdfMaking: 'Création du PDF…', pdfDone: 'PDF téléchargé', pdfErr: 'Erreur lors de la création du PDF : ',
     version: 'Version', page: 'Page',
 
-    nav_entry: 'Saisie', nav_history: 'Historique', nav_hba: 'HbA1c', nav_pdf: 'PDF', nav_settings: 'Réglages',
+    nav_entry: 'Saisie', nav_history: 'Historique', nav_hba: 'Suivi', nav_pdf: 'PDF', nav_settings: 'Réglages',
 
     slot_jeun: 'À jeun', slot_dej: 'Avant déjeuner', slot_ecole: "Retour de l'école (16h)",
     slot_din: 'Avant dîner', slot_coucher: 'Avant de dormir',
@@ -46,7 +56,7 @@ export const T = {
     pdfHelp: 'Choisissez la période puis touchez « Télécharger le PDF ». Le fichier est enregistré dans vos téléchargements.',
     generate: 'Télécharger le PDF', last3m: '3 derniers mois', last1m: 'Dernier mois',
     includeHba: 'Inclure l’HbA1c', includeEmpty: 'Inclure les jours sans mesure',
-    legend: 'En rouge : hors cible. « 250 → 140 · 2 U » : mesure, valeur après correction et unités d’insuline de correction.',
+    legend: 'En rouge : hors cible. « 250 → 140 » : mesure puis valeur après correction. Dose = insuline rapide du repas, Corr. = insuline de correction (unités).',
     generatedOn: 'Généré le', avgRow: 'Moyenne',
 
     childName: "Prénom de l'enfant", lowT: 'Seuil bas (mg/dL)', highT: 'Seuil haut (mg/dL)',
@@ -72,6 +82,16 @@ export const T = {
 
   ar: {
     appTitle: 'دفتر قياس السكر',
+    dose: 'الجرعة (وحدة)', doseLbl: 'جرعة', corrShort: 'تصحيح', basal: 'الأنسولين البطيء لهذا اليوم (وحدة)', basalShort: 'بطيء',
+    dayTotal: 'مجموع الأنسولين اليومي', insulinCol: 'الأنسولين (وحدة)',
+    growthTitle: 'الوزن والطول', weight: 'الوزن (كغ)', height: 'الطول (سم)', addGrowth: 'إضافة قياس',
+    growthNone: 'لا توجد قياسات مسجلة.', badGrowth: 'قيم غير صالحة (مثال: 27.5 كغ، 128 سم).',
+    birthDate: 'تاريخ الازدياد', age: 'العمر', ageFmt: '{y} سنوات و{m} أشهر', ageShort: '{y} س {m} ش', bmi: 'مؤشر كتلة الجسم',
+    visitsTitle: 'النمو والأنسولين حسب الزيارة', perDay: 'وحدة/يوم', perKg: 'وحدة/كغ/يوم',
+    insulinBox: 'النمو والأنسولين', avgDaily: 'متوسط الجرعة اليومية', rapidAvg: 'سريع', corrAvg: 'تصحيح', basalAvg: 'بطيء',
+    insulinNote: 'الجرعات: متوسط الأيام المسجلة خلال 30 يومًا قبل كل زيارة.',
+    swipeHint: 'اسحب لتغيير اليوم',
+
     cause_meal: 'وجبة أو لمجة غنية بالسكر', cause_skipped: 'وجبة متروكة أو غير كافية',
     cause_sport: 'نشاط بدني / رياضة', cause_sick: 'مرض / حمى',
     cause_insulin: 'نسيان جرعة الأنسولين أو جرعة غير مناسبة', cause_stress: 'توتر / انفعال', cause_other: 'سبب آخر…',
@@ -84,7 +104,7 @@ export const T = {
     pdfMaking: 'جارٍ إنشاء ملف PDF…', pdfDone: 'تم تنزيل ملف PDF', pdfErr: 'خطأ أثناء إنشاء ملف PDF: ',
     version: 'الإصدار', page: 'صفحة',
 
-    nav_entry: 'التسجيل', nav_history: 'السجل', nav_hba: 'خزان السكر', nav_pdf: 'PDF', nav_settings: 'الإعدادات',
+    nav_entry: 'التسجيل', nav_history: 'السجل', nav_hba: 'المتابعة', nav_pdf: 'PDF', nav_settings: 'الإعدادات',
 
     slot_jeun: 'قبل الإفطار', slot_dej: 'قبل الغداء', slot_ecole: 'بعد العودة من المدرسة (16:00)',
     slot_din: 'قبل العشاء', slot_coucher: 'قبل النوم',
@@ -110,7 +130,7 @@ export const T = {
     pdfHelp: 'اختر الفترة ثم اضغط «تنزيل ملف PDF». يتم حفظ الملف في التنزيلات.',
     generate: 'تنزيل ملف PDF', last3m: 'آخر 3 أشهر', last1m: 'آخر شهر',
     includeHba: 'تضمين خزان السكر', includeEmpty: 'تضمين الأيام بدون قياس',
-    legend: 'باللون الأحمر: خارج المجال المستهدف. «250 ← 140 · 2 وحدة»: القياس، القيمة بعد التصحيح ووحدات الأنسولين.',
+    legend: 'باللون الأحمر: خارج المجال المستهدف. «250 ← 140»: القياس ثم القيمة بعد التصحيح. جرعة = الأنسولين السريع للوجبة، تصحيح = أنسولين التصحيح (وحدات).',
     generatedOn: 'أُنشئ بتاريخ', avgRow: 'المعدل',
 
     childName: 'اسم الطفل', lowT: 'الحد الأدنى (mg/dL)', highT: 'الحد الأعلى (mg/dL)',

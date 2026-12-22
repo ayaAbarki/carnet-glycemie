@@ -8,12 +8,12 @@ const app = $('#app');
 
 const state = {
   lang: localStorage.getItem('glycemie_lang') || 'fr',
-  settings: { childName: '', low: 70, high: 180 },
+  settings: { childName: '', low: 70, high: 180, birthDate: '' },
   user: null,
   view: 'entry',
   date: todayISO(),
   hFrom: null, hTo: null, pFrom: null, pTo: null,
-  hbaAll: false,
+  hbaAll: false, growthAll: false,
   unwatch: null
 };
 
@@ -45,6 +45,19 @@ function level(v) {
   if (v > state.settings.high) return 'high';
   return 'ok';
 }
+function ageAt(birth, date) {
+  if (!birth || !date || date < birth) return null;
+  const b = parse(birth), d = parse(date);
+  let m = (d.getFullYear() - b.getFullYear()) * 12 + d.getMonth() - b.getMonth();
+  if (d.getDate() < b.getDate()) m--;
+  return { y: Math.floor(m / 12), m: m % 12 };
+}
+function fmtAge(date, short = false) {
+  const a = ageAt(state.settings.birthDate, date);
+  return a ? t(short ? 'ageShort' : 'ageFmt', { y: a.y, m: a.m }) : '—';
+}
+const r1 = x => x == null ? null : Math.round(x * 10) / 10;
+const r2 = x => x == null ? null : Math.round(x * 100) / 100;
 const isOut = v => { const l = level(v); return l === 'low' || l === 'high'; };
 const arrow = () => state.lang === 'ar' ? '←' : '→';
 function dateRange(from, to) {
@@ -69,7 +82,7 @@ function setLang(l) { state.lang = l; localStorage.setItem('glycemie_lang', l); 
 const LEGACY_CAUSES = ['meal', 'sport', 'sick', 'insulin', 'stress', 'skipped'];   // ancien ordre (v1)
 function normSlot(s) {
   if (!s) return {};
-  const out = { v: s.v ?? null, c: s.c ?? null, u: s.u ?? null, causeKey: s.causeKey || '', cause: s.cause || '', food: s.food || '' };
+  const out = { v: s.v ?? null, d: s.d ?? null, c: s.c ?? null, u: s.u ?? null, causeKey: s.causeKey || '', cause: s.cause || '', food: s.food || '' };
   if (!out.causeKey && out.cause) {                       // données saisies avec la v1 (texte libre)
     for (const lang of ['fr', 'ar']) {
       const i = T[lang].causes.indexOf(out.cause);
@@ -78,6 +91,10 @@ function normSlot(s) {
     if (!out.causeKey) out.causeKey = 'other';
   }
   return out;
+}
+function insCell(day) {
+  const ins = dayInsulin(day);
+  return ins ? `<b>${r1(ins.total)}</b>${ins.basal ? `<div class="utag">${esc(t('basalShort'))} ${r1(ins.basal)}</div>` : ''}` : '<span class="empty">—</span>';
 }
 function causeText(s) {
   const base = s.causeKey === 'other' ? s.cause : s.causeKey ? t('cause_' + s.causeKey) : '';
@@ -104,7 +121,7 @@ function render() {
     </header>
     <main id="view"></main>
     <nav class="tabs">${TABS.map(([k, label, ic]) =>
-    `<button data-tab="${k}" class="${state.view === k ? 'active' : ''}"><span class="ic">${ic}</span>${esc(t(label))}</button>`).join('')}
+      `<button data-tab="${k}" class="${state.view === k ? 'active' : ''}"><span class="ic">${ic}</span>${esc(t(label))}</button>`).join('')}
     </nav>`;
   updateNet();
   ({ entry: renderEntry, history: renderHistory, hba: renderHba, pdf: renderPdf, settings: renderSettings })[state.view]();
@@ -137,9 +154,9 @@ function renderLogin() {
       const c = e.code || '';
       err.textContent = c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') ? t('errLogin')
         : c.includes('weak-password') ? t('errWeak')
-          : c.includes('email-already-in-use') ? t('errExists')
-            : c.includes('network') ? t('errNetwork')
-              : t('errGeneric') + (e.message || c);
+        : c.includes('email-already-in-use') ? t('errExists')
+        : c.includes('network') ? t('errNetwork')
+        : t('errGeneric') + (e.message || c);
     }
   };
   form.addEventListener('submit', e => { e.preventDefault(); go(store.login); });
@@ -159,8 +176,11 @@ function slotCard(k) {
       <div class="inrow">
         <input class="val" data-f="v" type="text" inputmode="decimal" placeholder="—" autocomplete="off" dir="ltr">
         <span class="unit">mg/dL</span>
-        <button class="link more" data-act="toggle" type="button"></button>
+        <label class="dose-in">${esc(t('doseLbl'))}
+          <input class="dose" data-f="d" type="text" inputmode="decimal" placeholder="—" autocomplete="off" dir="ltr"><span class="unit">U</span>
+        </label>
       </div>
+      <button class="link more" data-act="toggle" type="button"></button>
       <button class="summary" data-act="toggle" type="button" hidden></button>
       <div class="extra" hidden>
         <div class="grid2">
@@ -202,7 +222,15 @@ function renderEntry() {
     <div class="center">${isToday ? `<span class="pill">${esc(t('today'))}</span>`
       : `<button class="link" data-act="today">${esc(t('goToday'))}</button>`}</div>
     <div class="slots">${SLOTS.map(slotCard).join('')}</div>
-    <div id="saveState" class="savestate"></div>`;
+    <div class="card basal-card">
+      <label>${esc(t('basal'))}
+        <input class="dose" data-day="basal" type="text" inputmode="decimal" placeholder="—" autocomplete="off" dir="ltr">
+      </label>
+      <div class="day-total" id="dayTotal"></div>
+    </div>
+    <div id="saveState" class="savestate"></div>
+    <p class="muted small center swipe-hint">⇆ ${esc(t('swipeHint'))}</p>`;
+  if (swipeDir) { $('#view').classList.remove('slide-l', 'slide-r'); void $('#view').offsetWidth; $('#view').classList.add(swipeDir); swipeDir = null; }
   SLOTS.forEach(k => updateSlotUI($(`.slot[data-slot="${k}"]`)));
 
   state.unwatch = store.watchDay(state.date, data => {
@@ -215,7 +243,7 @@ function readSlot(card) {
   const g = f => $(`[data-f="${f}"]`, card).value;
   const causeKey = g('causeKey');
   return {
-    v: num(g('v')), c: num(g('c')), u: num(g('u')), causeKey,
+    v: num(g('v')), c: num(g('c')), u: num(g('u')), d: num(g('d')), causeKey,
     cause: causeKey === 'other' ? g('cause').trim() : '',
     food: FOOD_CAUSES.includes(causeKey) ? g('food').trim() : ''
   };
@@ -225,12 +253,35 @@ function fillEntry(data) {
   for (const k of SLOTS) {
     const card = $(`.slot[data-slot="${k}"]`); if (!card) continue;
     const s = normSlot(data?.slots?.[k]);
-    for (const f of ['v', 'c', 'u', 'causeKey', 'cause', 'food']) {
+    for (const f of ['v', 'd', 'c', 'u', 'causeKey', 'cause', 'food']) {
       const inp = $(`[data-f="${f}"]`, card);
       if (document.activeElement !== inp) inp.value = s[f] ?? '';
     }
     updateSlotUI(card);
   }
+  const b = $('[data-day=basal]');
+  if (b && document.activeElement !== b) b.value = data?.basal ?? '';
+  updateDayTotal();
+}
+
+// Total d'insuline du jour = doses de repas + corrections + lente
+function dayInsulin(day) {
+  if (!day) return null;
+  let rapid = 0, corr = 0, any = false;
+  for (const k of SLOTS) {
+    const s = day.slots?.[k]; if (!s) continue;
+    if (s.d != null) { rapid += s.d; any = true; }
+    if (s.u != null) { corr += s.u; any = true; }
+  }
+  const basal = day.basal ?? null;
+  if (basal != null) any = true;
+  return any ? { rapid, corr, basal: basal ?? 0, total: rapid + corr + (basal ?? 0) } : null;
+}
+function updateDayTotal() {
+  const el = $('#dayTotal'); if (!el) return;
+  const ins = dayInsulin(collectDay());
+  el.innerHTML = ins ? `${esc(t('dayTotal'))} : <b>${r1(ins.total)} U</b>
+    <small>(${esc(t('rapidAvg'))} ${r1(ins.rapid)} · ${esc(t('corrAvg'))} ${r1(ins.corr)} · ${esc(t('basalAvg'))} ${r1(ins.basal)})</small>` : '';
 }
 
 function showExtra(card, on) { $('.extra', card).hidden = !on; updateSlotUI(card); }
@@ -272,14 +323,16 @@ function collectDay() {
   const slots = {}; let any = false;
   for (const k of SLOTS) {
     const s = readSlot($(`.slot[data-slot="${k}"]`));
-    if (s.v != null || hasFix(s)) {
-      const o = { v: s.v, c: s.c, u: s.u, causeKey: s.causeKey };
+    if (s.v != null || s.d != null || hasFix(s)) {
+      const o = { v: s.v, d: s.d, c: s.c, u: s.u, causeKey: s.causeKey };
       if (s.cause) o.cause = s.cause;
       if (s.food) o.food = s.food;
       slots[k] = o; any = true;
     }
   }
-  return any ? { date: state.date, slots, updatedAt: new Date().toISOString() } : null;
+  const basal = num($('[data-day=basal]')?.value);
+  if (basal != null) any = true;
+  return any ? { date: state.date, slots, basal, updatedAt: new Date().toISOString() } : null;
 }
 
 function setSaveState(kind) {
@@ -300,7 +353,25 @@ function flushSave() {
   store.saveDay(state.date, collectDay());
   setSaveState('saved');
 }
-function goDate(d) { flushSave(); state.date = d; renderEntry(); }
+function goDate(d, anim = null) { flushSave(); state.date = d; swipeDir = anim; renderEntry(); }
+
+// Glissement horizontal sur la page de saisie : jour suivant / précédent
+let swipeDir = null, touch0 = null;
+app.addEventListener('touchstart', e => {
+  if (state.view !== 'entry' || e.touches.length !== 1) { touch0 = null; return; }
+  touch0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+}, { passive: true });
+app.addEventListener('touchend', e => {
+  if (!touch0 || state.view !== 'entry') return;
+  const dx = e.changedTouches[0].clientX - touch0.x, dy = e.changedTouches[0].clientY - touch0.y;
+  const fast = Date.now() - touch0.t < 700; touch0 = null;
+  if (!fast || Math.abs(dx) < 70 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;
+  const rtl = state.lang === 'ar';
+  // LTR : glisser vers la gauche = jour suivant ; en arabe c'est l'inverse
+  const next = rtl ? dx > 0 : dx < 0;
+  document.activeElement?.blur?.();
+  goDate(addDays(state.date, next ? 1 : -1), dx < 0 ? 'slide-l' : 'slide-r');
+}, { passive: true });
 
 /* ---------- Historique ---------- */
 function computeStats(days) {
@@ -313,7 +384,10 @@ function computeStats(days) {
     n++; sum += v; per[k].n++; per[k].sum += v;
     const lv = level(v); if (lv === 'low') low++; else if (lv === 'high') high++; else ok++;
   }
+  const ins = days.map(dayInsulin).filter(Boolean);
+  const avg = f => ins.length ? ins.reduce((s, x) => s + x[f], 0) / ins.length : null;
   return {
+    insDays: ins.length, insTotal: avg('total'), insRapid: avg('rapid'), insCorr: avg('corr'), insBasal: avg('basal'),
     n, low, high, ok, units,
     mean: n ? Math.round(sum / n) : null,
     pctOk: n ? Math.round(ok * 100 / n) : null,
@@ -331,10 +405,13 @@ function statsHTML(s) {
 }
 function cellHTML(raw) {
   const s = normSlot(raw);
-  if (s.v == null && !hasFix(s)) return '<span class="empty">—</span>';
+  if (s.v == null && s.d == null && !hasFix(s)) return '<span class="empty">—</span>';
   let h = s.v != null ? `<span class="v ${level(s.v)}">${s.v}</span>` : '<span class="empty">—</span>';
   if (s.c != null) h += ` <span class="arr">${arrow()}</span> <span class="v ${level(s.c)}">${s.c}</span>`;
-  if (s.u != null) h += ` <span class="utag">· ${s.u} ${esc(t('unitsShort'))}</span>`;
+  const doses = [];
+  if (s.d != null) doses.push(`${esc(t('doseLbl'))} ${s.d} U`);
+  if (s.u != null) doses.push(`${esc(t('corrShort'))} ${s.u} U`);
+  if (doses.length) h += `<div class="utag">${doses.join(' · ')}</div>`;
   const ct = causeText(s);
   if (ct.base) h += `<div class="cause">${esc(ct.base)}${ct.food ? ` : <b class="food">${esc(ct.food)}</b>` : ''}</div>`;
   return h;
@@ -361,10 +438,10 @@ async function renderHistory() {
     ${statsHTML(computeStats(days))}
     <p class="muted small center">${esc(t('tapToEdit'))}</p>
     <div class="table-wrap"><table class="hist">
-      <thead><tr><th>${esc(t('date'))}</th>${SLOTS.map(k => `<th>${esc(t('short_' + k))}</th>`).join('')}</tr></thead>
+      <thead><tr><th>${esc(t('date'))}</th>${SLOTS.map(k => `<th>${esc(t('short_' + k))}</th>`).join('')}<th>${esc(t('insulinCol'))}</th></tr></thead>
       <tbody>${list.map(d => `<tr data-date="${d}">
         <td class="d"><b>${ddmm(d)}</b><small>${esc(weekday(d, 'short'))}</small></td>
-        ${SLOTS.map(k => `<td>${cellHTML(map[d]?.slots?.[k])}</td>`).join('')}</tr>`).join('')}
+        ${SLOTS.map(k => `<td>${cellHTML(map[d]?.slots?.[k])}</td>`).join('')}<td>${insCell(map[d])}</td></tr>`).join('')}
       </tbody></table></div>`;
 }
 
@@ -399,14 +476,15 @@ async function renderHba() {
       </div>
       <button class="btn primary" type="submit">${esc(t('add'))}</button>
     </form>
+    <div class="card" id="growthCard"></div>
     <div class="card">
       <h3>${esc(t('hbaHistory'))}</h3>
       ${list.length ? `<ul class="hba-list">${shown.map((h, i) => {
-    const d = hbaDelta(h, list[i + 1]);
-    return `<li><span class="d">${ddmmyyyy(h.date)}</span><b>${h.value}%</b>
+        const d = hbaDelta(h, list[i + 1]);
+        return `<li><span class="d">${ddmmyyyy(h.date)}</span><b>${h.value}%</b>
           <span class="delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" dir="ltr">${d == null ? '' : (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= ') + d}</span>
           <button class="link danger" data-del="${esc(h.id)}">${esc(t('del'))}</button></li>`;
-  }).join('')}</ul>
+      }).join('')}</ul>
       ${list.length > 3 ? `<button class="link" data-act="hbaToggle">${esc(state.hbaAll ? t('seeLess') : t('seeAll', { n: list.length }))}</button>` : ''}`
       : `<p class="muted center">${esc(t('hbaNone'))}</p>`}
     </div>`;
@@ -432,10 +510,12 @@ async function renderHba() {
       tip.style.left = Math.min(Math.max(q.x, 60), wrap.clientWidth - 60) + 'px';
       tip.style.top = q.y + 'px';
     };
-    cv.addEventListener('click', showTip);                 // toucher (téléphone) / clic
-    cv.addEventListener('mousemove', showTip);             // survol (ordinateur)
+    cv.addEventListener('click', showTip);
+    cv.addEventListener('mousemove', showTip);
     cv.addEventListener('mouseleave', () => { tip.hidden = true; cv.style.cursor = 'default'; });
   }
+
+  renderGrowth();
 
   $('#hbaForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -443,6 +523,37 @@ async function renderHba() {
     if (val == null || val < 3 || val > 20) return toast(t('badHba'));
     await store.addHba({ date: $('#hbaDate').value, value: Math.round(val * 10) / 10 });
     setTimeout(renderHba, 150);
+  });
+}
+
+/* ---------- Poids et taille ---------- */
+async function renderGrowth() {
+  const box = $('#growthCard'); if (!box) return;
+  const list = await store.listGrowth();
+  if (state.view !== 'hba' || !$('#growthCard')) return;
+  const shown = state.growthAll ? list : list.slice(0, 3);
+  box.innerHTML = `
+    <h3>${esc(t('growthTitle'))}</h3>
+    <form id="growthForm">
+      <div class="grid3">
+        <label>${esc(t('date'))}<input type="date" id="gDate" value="${todayISO()}" required></label>
+        <label>${esc(t('weight'))}<input type="text" inputmode="decimal" id="gW" placeholder="27.5" dir="ltr"></label>
+        <label>${esc(t('height'))}<input type="text" inputmode="decimal" id="gH" placeholder="128" dir="ltr"></label>
+      </div>
+      <button class="btn primary" type="submit">${esc(t('addGrowth'))}</button>
+    </form>
+    ${list.length ? `<ul class="hba-list growth-list">${shown.map(g => `<li>
+        <span class="d">${ddmmyyyy(g.date)}<small>${esc(fmtAge(g.date))}</small></span>
+        <span><b dir="ltr">${g.weight ?? '—'}</b> kg · <b dir="ltr">${g.height ?? '—'}</b> cm</span>
+        <button class="link danger" data-gdel="${esc(g.id)}">${esc(t('del'))}</button></li>`).join('')}</ul>
+      ${list.length > 3 ? `<button class="link" data-act="growthToggle">${esc(state.growthAll ? t('seeLess') : t('seeAll', { n: list.length }))}</button>` : ''}`
+      : `<p class="muted center">${esc(t('growthNone'))}</p>`}`;
+  $('#growthForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const w = num($('#gW').value), h = num($('#gH').value);
+    if ((w == null && h == null) || (w != null && (w < 5 || w > 150)) || (h != null && (h < 50 || h > 220))) return toast(t('badGrowth'));
+    await store.addGrowth({ date: $('#gDate').value, weight: r1(w), height: r1(h) });
+    setTimeout(renderGrowth, 150);
   });
 }
 
@@ -466,7 +577,7 @@ function renderPdf() {
       <p class="muted small">${esc(t('pdfHelp'))}</p>
       <button class="btn primary" data-act="pdf">${esc(t('generate'))}</button>
     </div>`;
-  ensureLibs().catch(() => { });        // précharge les bibliothèques PDF
+  ensureLibs().catch(() => {});        // précharge les bibliothèques PDF
 }
 
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
@@ -486,6 +597,24 @@ async function buildPdf() {
     const [last, prev] = hbaAllList;
     const diff = hbaDelta(last, prev);
     const rows = dateRange(from, to).filter(d => withEmpty || map[d]);
+
+    // Croissance + insuline par visite (doses moyennes des 30 jours avant chaque mesure)
+    const growth = (await store.listGrowth()).filter(g => g.date <= to);          // récent → ancien
+    const visits = growth.slice(0, 6);
+    let visitRows = [];
+    if (visits.length) {
+      const oldest = addDays(visits[visits.length - 1].date, -30);
+      const allDays = await store.getDays(oldest < from ? oldest : from, to);
+      visitRows = visits.map(g => {
+        const win = allDays.filter(d => d.date > addDays(g.date, -30) && d.date <= g.date);
+        const ins = win.map(dayInsulin).filter(Boolean);
+        const tdd = ins.length ? ins.reduce((s, x) => s + x.total, 0) / ins.length : null;
+        const bmi = g.weight && g.height ? g.weight / ((g.height / 100) ** 2) : null;
+        return { g, tdd, perKg: tdd != null && g.weight ? tdd / g.weight : null, bmi };
+      });
+    }
+    const lastG = growth.find(g => g.weight != null);
+    const lastH = growth.find(g => g.height != null);
     const child = state.settings.childName;
 
     stage.innerHTML = ''; stage.dir = state.lang === 'ar' ? 'rtl' : 'ltr'; stage.lang = state.lang;
@@ -504,7 +633,7 @@ async function buildPdf() {
             </div>
             <div class="pp-gen">${esc(t('generatedOn'))} ${ddmmyyyy(todayISO())}</div>
           </div>`
-          : `<div class="pp-head small"><b>${esc(t('pdfTitle'))}</b>${child ? ` · ${esc(child)}` : ''} · <span dir="ltr">${ddmmyyyy(from)} – ${ddmmyyyy(to)}</span></div>`}
+        : `<div class="pp-head small"><b>${esc(t('pdfTitle'))}</b>${child ? ` · ${esc(child)}` : ''} · <span dir="ltr">${ddmmyyyy(from)} – ${ddmmyyyy(to)}</span></div>`}
         <div class="pp-body"></div>
         <div class="pp-foot"></div>
       </div>`);
@@ -539,20 +668,46 @@ async function buildPdf() {
         <tr><td>${esc(t('st_high', { high: state.settings.high }))}</td><td><b class="red">${st.high}</b></td></tr>
       </table>
     </div>`));
-    if (withHba && hbaAllList.length) {
-      const cv = document.createElement('canvas');
-      drawHbaChart(cv, hbaAllList, { width: 520, height: 190, dpr: 2 });
-      boxes.appendChild(el(`<div class="pp-box pp-chart"><h3>${esc(t('hbaChart'))}</h3><img src="${cv.toDataURL('image/png')}" width="520" height="190" dir="ltr"></div>`));
-    }
+    const perKgPeriod = st.insTotal != null && lastG ? st.insTotal / lastG.weight : null;
+    boxes.appendChild(el(`<div class="pp-box">
+      <h3>${esc(t('insulinBox'))}</h3>
+      <table>
+        ${state.settings.birthDate ? `<tr><td>${esc(t('age'))}</td><td><b>${esc(fmtAge(to))}</b></td></tr>` : ''}
+        <tr><td>${esc(t('weight'))}</td><td><b>${lastG ? lastG.weight : '—'}</b> ${lastG ? `<small>(${ddmmyyyy(lastG.date)})</small>` : ''}</td></tr>
+        <tr><td>${esc(t('height'))}</td><td><b>${lastH ? lastH.height : '—'}</b> ${lastH ? `<small>(${ddmmyyyy(lastH.date)})</small>` : ''}</td></tr>
+        <tr><td>${esc(t('avgDaily'))}</td><td><b>${st.insTotal == null ? '—' : r1(st.insTotal) + ' ' + esc(t('perDay'))}</b></td></tr>
+        ${st.insTotal == null ? '' : `<tr><td></td><td><small>${esc(t('rapidAvg'))} ${r1(st.insRapid)} · ${esc(t('corrAvg'))} ${r1(st.insCorr)} · ${esc(t('basalAvg'))} ${r1(st.insBasal)}</small></td></tr>`}
+        <tr><td>${esc(t('perKg'))}</td><td><b>${perKgPeriod == null ? '—' : r2(perKgPeriod)}</b></td></tr>
+      </table>
+    </div>`));
     body.appendChild(boxes);
 
+    const row2 = el(`<div class="pp-boxes"></div>`);
+    if (withHba && hbaAllList.length) {
+      const cv = document.createElement('canvas');
+      drawHbaChart(cv, hbaAllList, { width: 440, height: 160, dpr: 2 });
+      row2.appendChild(el(`<div class="pp-box"><h3>${esc(t('hbaChart'))}</h3><img src="${cv.toDataURL('image/png')}" width="440" height="160" dir="ltr"></div>`));
+    }
+    if (visitRows.length) {
+      row2.appendChild(el(`<div class="pp-box pp-chart">
+        <h3>${esc(t('visitsTitle'))}</h3>
+        <table class="pp-visits">
+          <tr><th>${esc(t('date'))}</th><th>${esc(t('age'))}</th><th>${esc(t('weight'))}</th><th>${esc(t('height'))}</th><th>${esc(t('bmi'))}</th><th>${esc(t('perDay'))}</th><th>${esc(t('perKg'))}</th></tr>
+          ${visitRows.map(r => `<tr><td>${ddmmyyyy(r.g.date)}</td><td>${esc(fmtAge(r.g.date, true))}</td><td>${r.g.weight ?? '—'}</td><td>${r.g.height ?? '—'}</td>
+            <td>${r.bmi == null ? '—' : r1(r.bmi)}</td><td>${r.tdd == null ? '—' : r1(r.tdd)}</td><td><b>${r.perKg == null ? '—' : r2(r.perKg)}</b></td></tr>`).join('')}
+        </table>
+        <p class="pp-note">${esc(t('insulinNote'))}</p>
+      </div>`));
+    }
+    if (row2.children.length) body.appendChild(row2);
+
     // Tableau des mesures, réparti sur autant de pages que nécessaire
-    const thead = `<thead><tr><th>${esc(t('date'))}</th>${SLOTS.map(k => `<th>${esc(t('slot_' + k))}</th>`).join('')}</tr></thead>`;
+    const thead = `<thead><tr><th>${esc(t('date'))}</th>${SLOTS.map(k => `<th>${esc(t('slot_' + k))}</th>`).join('')}<th class="ins">${esc(t('insulinCol'))}</th></tr></thead>`;
     const newTable = b => { const tb = el(`<table class="pp-table">${thead}<tbody></tbody></table>`); b.appendChild(tb); return tb; };
     let table = newTable(body);
     for (const d of rows) {
       const tr = el(`<table><tbody><tr><td class="d"><b>${ddmm(d)}</b> <small>${esc(weekday(d, 'short'))}</small></td>
-        ${SLOTS.map(k => `<td>${cellHTML(map[d]?.slots?.[k])}</td>`).join('')}</tr></tbody></table>`).querySelector('tr');
+        ${SLOTS.map(k => `<td>${cellHTML(map[d]?.slots?.[k])}</td>`).join('')}<td>${insCell(map[d])}</td></tr></tbody></table>`).querySelector('tr');
       table.tBodies[0].appendChild(tr);
       if (overflows(body)) {
         tr.remove();
@@ -562,7 +717,7 @@ async function buildPdf() {
       }
     }
     const tail = () => el(`<div class="pp-tail">
-      <table class="pp-table"><tfoot><tr><td>${esc(t('avgRow'))}</td>${SLOTS.map(k => `<td>${st.perSlot[k] ?? '—'}</td>`).join('')}</tr></tfoot></table>
+      <table class="pp-table"><tfoot><tr><td>${esc(t('avgRow'))}</td>${SLOTS.map(k => `<td>${st.perSlot[k] ?? '—'}</td>`).join('')}<td class="ins">${st.insTotal == null ? '—' : r1(st.insTotal)}</td></tr></tfoot></table>
       <p class="pp-legend">${esc(t('legend'))}</p></div>`);
     let tl = tail(); body.appendChild(tl);
     if (overflows(body)) { tl.remove(); body = newPage(false); body.appendChild(tail()); }
@@ -586,7 +741,10 @@ function renderSettings() {
   $('#view').innerHTML = `
     <form class="card" id="setForm">
       <h3>${esc(t('nav_settings'))}</h3>
-      <label>${esc(t('childName'))}<input type="text" id="sName" value="${esc(s.childName)}"></label>
+      <div class="grid2">
+        <label>${esc(t('childName'))}<input type="text" id="sName" value="${esc(s.childName)}"></label>
+        <label>${esc(t('birthDate'))}<input type="date" id="sBirth" value="${esc(s.birthDate || '')}"></label>
+      </div>
       <div class="grid2">
         <label>${esc(t('lowT'))}<input type="number" id="sLow" value="${s.low}" min="30" max="150" required dir="ltr"></label>
         <label>${esc(t('highT'))}<input type="number" id="sHigh" value="${s.high}" min="100" max="400" required dir="ltr"></label>
@@ -610,7 +768,7 @@ function renderSettings() {
       <h3>${esc(t('account'))}</h3>
       ${store.isCloud ? `<p dir="ltr" class="muted">${esc(state.user.email)}</p>
         <button class="btn danger" data-act="logout">${esc(t('logout'))}</button>`
-      : `<p class="muted">${esc(t('localMode'))}</p>`}
+        : `<p class="muted">${esc(t('localMode'))}</p>`}
     </div>
     <p class="muted small center" id="appVersion"></p>`;
 
@@ -620,7 +778,7 @@ function renderSettings() {
     e.preventDefault();
     const low = Number($('#sLow').value), high = Number($('#sHigh').value);
     if (!(low < high)) return toast(t('badThresholds'));
-    state.settings = { childName: $('#sName').value.trim(), low, high };
+    state.settings = { childName: $('#sName').value.trim(), birthDate: $('#sBirth').value || '', low, high };
     store.saveSettings(state.settings);
     localStorage.setItem('glycemie_settings', JSON.stringify(state.settings));
     toast(t('settingsSaved')); render();
@@ -675,11 +833,12 @@ async function setupSW() {
     w?.addEventListener('statechange', () => { if (w.state === 'installed') refreshUpdateBanner(); });
   });
   let reloading = false;
+  const hadController = !!navigator.serviceWorker.controller;   // pas de rechargement à la toute première installation
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading) return; reloading = true; location.reload();
+    if (reloading || !hadController) return; reloading = true; location.reload();
   });
   // Vérifie s'il existe une nouvelle version à chaque retour sur l'app
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) swReg.update().catch(() => { }); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) swReg.update().catch(() => {}); });
 }
 $('#update-banner').addEventListener('click', e => {
   if (e.target.closest('[data-act=doUpdate]') && swReg?.waiting) { flushSave(); swReg.waiting.postMessage('skipWaiting'); }
@@ -696,6 +855,9 @@ app.addEventListener('click', async e => {
   const lang = e.target.closest('[data-setlang]');
   if (lang) { flushSave(); return setLang(lang.dataset.setlang); }
 
+  const gdel = e.target.closest('[data-gdel]');
+  if (gdel) { if (confirm(t('confirmDel'))) { await store.delGrowth(gdel.dataset.gdel); setTimeout(renderGrowth, 150); } return; }
+
   const del = e.target.closest('[data-del]');
   if (del) { if (confirm(t('confirmDel'))) { await store.delHba(del.dataset.del); setTimeout(renderHba, 150); } return; }
 
@@ -703,12 +865,13 @@ app.addEventListener('click', async e => {
   const card = e.target.closest('.slot');
   switch (act) {
     case 'lang': flushSave(); return setLang(state.lang === 'fr' ? 'ar' : 'fr');
-    case 'prev': return goDate(addDays(state.date, -1));
-    case 'next': return goDate(addDays(state.date, 1));
+    case 'prev': return goDate(addDays(state.date, -1), state.lang === 'ar' ? 'slide-l' : 'slide-r');
+    case 'next': return goDate(addDays(state.date, 1), state.lang === 'ar' ? 'slide-r' : 'slide-l');
     case 'today': return goDate(todayISO());
     case 'toggle': return showExtra(card, $('.extra', card).hidden);
     case 'close': flushSave(); return showExtra(card, false);
     case 'hbaToggle': state.hbaAll = !state.hbaAll; return renderHba();
+    case 'growthToggle': state.growthAll = !state.growthAll; return renderGrowth();
     case 'p3m': $('#pTo').value = todayISO(); $('#pFrom').value = addDays(addMonths(todayISO(), -3), 1); return;
     case 'p1m': $('#pTo').value = todayISO(); $('#pFrom').value = addDays(addMonths(todayISO(), -1), 1); return;
     case 'pdf': return buildPdf();
@@ -718,7 +881,8 @@ app.addEventListener('click', async e => {
 });
 
 app.addEventListener('input', e => {
-  if (e.target.dataset.f) { updateSlotUI(e.target.closest('.slot')); scheduleSave(); }
+  if (e.target.dataset.f) { updateSlotUI(e.target.closest('.slot')); updateDayTotal(); scheduleSave(); }
+  else if (e.target.dataset.day) { updateDayTotal(); scheduleSave(); }
 });
 
 app.addEventListener('change', e => {
@@ -730,7 +894,7 @@ app.addEventListener('change', e => {
   }
 });
 
-app.addEventListener('focusout', e => { if (e.target.dataset?.f) flushSave(); });
+app.addEventListener('focusout', e => { if (e.target.dataset?.f || e.target.dataset?.day) flushSave(); });
 window.addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
 window.addEventListener('online', updateNet);
@@ -744,7 +908,7 @@ store.init(async u => {
   state.user = u;
   if (u) {
     const cached = localStorage.getItem('glycemie_settings');
-    if (cached) try { state.settings = { ...state.settings, ...JSON.parse(cached) }; } catch { }
+    if (cached) try { state.settings = { ...state.settings, ...JSON.parse(cached) }; } catch {}
     render();
     const s = await store.getSettings();
     if (s && (navigator.onLine || !store.isCloud)) {
