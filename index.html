@@ -18,6 +18,48 @@
   <div id="toast" role="status"></div>
   <div id="busy" hidden></div>
   <div id="pdf-stage" hidden></div>
+  <script>
+    // Garde de démarrage : si l'app ne prend pas la main, affiche l'erreur au lieu de rester sur « … ».
+    // Script classique et autonome : il fonctionne même si tous les modules sont cassés.
+    (function () {
+      var app = document.getElementById('app'), shown = false;
+      function starting() { return shown ? !!document.getElementById('boot-error') : !!app.querySelector('.splash'); }
+      function show(detail) {
+        if (shown || !starting()) return;                 // app déjà démarrée : rien à faire
+        shown = true;
+        app.innerHTML =
+          '<div class="login" id="boot-error"><div class="card">' +
+          '<p class="error">L’application n’a pas pu démarrer. Vos données ne sont pas effacées.</p>' +
+          '<p class="error" lang="ar" dir="rtl">تعذّر تشغيل التطبيق. لم يتم حذف بياناتكم.</p>' +
+          '<p class="muted small" dir="ltr" id="boot-detail" style="overflow-wrap:anywhere"></p>' +
+          '<button class="btn primary" type="button" id="boot-retry">Réessayer · إعادة المحاولة</button>' +
+          '<button class="btn" type="button" id="boot-repair">Réparer · إصلاح</button>' +
+          '</div></div>';
+        document.getElementById('boot-detail').textContent = detail;
+        document.getElementById('boot-retry').onclick = function () { location.reload(); };
+        document.getElementById('boot-repair').onclick = repair;
+      }
+      // Retire seulement le code en cache. Ne touche NI à IndexedDB (saisies Firestore en attente) NI à localStorage.
+      async function repair() {
+        if (!navigator.onLine) { alert('Connexion Internet nécessaire.\nيلزم الاتصال بالإنترنت.'); return; }
+        try {
+          var keys = await caches.keys();
+          await Promise.all(keys.filter(function (k) { return k.indexOf('glycemie-') === 0; }).map(function (k) { return caches.delete(k); }));
+          var reg = await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.unregister();
+        } catch (e) { console.error(e); }
+        location.reload();
+      }
+      window.addEventListener('error', function (e) {
+        if (e.target && e.target.tagName === 'SCRIPT') show('Fichier non chargé : ' + e.target.src);
+        else if (e.message) show(e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        show(String((e.reason && e.reason.message) || e.reason));
+      });
+      setTimeout(function () { show('Démarrage trop long (réseau lent ?)'); }, 20000);
+    })();
+  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
